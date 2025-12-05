@@ -11,6 +11,17 @@ import aiRoutes from './routes/ai';
 dotenv.config();
 
 const app = express();
+import { pool } from "./config/db";  // if pool exported here
+
+app.get("/db-test", async (req, res) => {
+  try {
+    const result = await pool.query("SELECT NOW()");
+    res.json({ status: "connected", time: result.rows[0].now });
+  } catch (err: any) {
+    res.status(500).json({ status: "error", error: err.message });
+  }
+});
+
 const PORT = process.env.PORT || 5000;
 
 // Middleware
