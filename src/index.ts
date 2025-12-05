@@ -11,7 +11,7 @@ import aiRoutes from './routes/ai';
 dotenv.config();
 
 const app = express();
-import { pool } from "./config/database";  // if pool exported here
+import pool from "./config/database";
 
 app.get("/db-test", async (req, res) => {
   try {
