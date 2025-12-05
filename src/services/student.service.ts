@@ -1,4 +1,4 @@
-import { pool } from '../config/database';
+import  pool  from '../config/database';
 import { hashPassword } from './auth.service';
 import { Role } from '../middleware/auth';
 

@@ -1,6 +1,6 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-import { pool } from '../config/database';
+import  pool  from '../config/database';
 import { Role } from '../middleware/auth';
 
 export interface User {
@@ -35,15 +35,19 @@ export const loginUser = async (email: string, password: string) => {
 
   // Generate JWT token
   const token = jwt.sign(
-    {
-      id: user.id,
-      email: user.email,
-      role: user.role,
-      hostel_id: user.hostel_id,
-    },
-    process.env.JWT_SECRET || 'default-secret',
-    { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
-  );
+  {
+    id: user.id,
+    email: user.email,
+    role: user.role,
+    hostel_id: user.hostel_id,
+  },
+  (process.env.JWT_SECRET as string) || "default-secret",
+  {
+    expiresIn: (process.env.JWT_EXPIRES_IN as string) || "7d",
+  } as jwt.SignOptions
+);
+
+
 
   // Return user data (without password) and token
   const { password: _, ...userWithoutPassword } = user;
