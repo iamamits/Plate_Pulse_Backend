@@ -119,3 +119,11 @@ export const autoReplyToReview = async (reviewText: string, sentiment: number): 
   }
 };
 
+/**
+ * Get food analysis for a hostel
+ */
+export const getFoodAnalysis = async (hostel_id: string) => {
+  const { analyzeFoodItems } = await import('./food-analysis.service');
+  return await analyzeFoodItems(hostel_id);
+};
+

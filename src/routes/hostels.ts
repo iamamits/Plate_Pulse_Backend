@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { authenticate, authorizeSuperAdmin } from '../middleware/auth';
-import { createHostelController, getAllHostelsController } from '../controllers/hostel.controller';
+import { createHostelController, getAllHostelsController, updateHostelStatusController, updateHostelController, deleteHostelController } from '../controllers/hostel.controller';
 
 const router = Router();
 
@@ -10,6 +10,9 @@ router.use(authorizeSuperAdmin);
 
 router.post('/', createHostelController);
 router.get('/', getAllHostelsController);
+router.put('/:id', updateHostelController);
+router.patch('/:id/status', updateHostelStatusController);
+router.delete('/:id', deleteHostelController);
 
 export default router;
 

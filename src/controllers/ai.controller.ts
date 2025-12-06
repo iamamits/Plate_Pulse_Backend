@@ -83,3 +83,33 @@ export const getAnalyticsController = async (req: AuthRequest, res: Response) =>
   }
 };
 
+/**
+ * GET /ai/food-analysis?hostel_id=
+ * Get food item analysis (Hostel Admin only)
+ */
+export const getFoodAnalysisController = async (req: AuthRequest, res: Response) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const hostel_id = (req.query.hostel_id as string) || req.user.hostel_id;
+
+    if (!hostel_id) {
+      return res.status(400).json({ error: 'Hostel ID is required' });
+    }
+
+    // Hostel admin can only view analysis for their own hostel
+    if (req.user.role === 1 && req.user.hostel_id !== hostel_id) {
+      return res.status(403).json({ error: 'Unauthorized' });
+    }
+
+    const { getFoodAnalysis } = await import('../services/ai.service');
+    const foodAnalysis = await getFoodAnalysis(hostel_id);
+
+    res.json({ foodAnalysis });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message || 'Failed to analyze food items' });
+  }
+};
+

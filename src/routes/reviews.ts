@@ -1,6 +1,6 @@
 import { Router } from 'express';
-import { authenticate } from '../middleware/auth';
-import { createReviewController, getReviewsController } from '../controllers/review.controller';
+import { authenticate, authorizeAdmin } from '../middleware/auth';
+import { createReviewController, getReviewsController, deleteReviewController, updateReviewController, checkReviewStatusController, getAbsentStudentsController } from '../controllers/review.controller';
 
 const router = Router();
 
@@ -9,6 +9,10 @@ router.use(authenticate);
 
 router.post('/', createReviewController);
 router.get('/', getReviewsController);
+router.get('/check', checkReviewStatusController);
+router.get('/absent', getAbsentStudentsController);
+router.put('/:id', updateReviewController);
+router.delete('/:id', deleteReviewController);
 
 export default router;
 

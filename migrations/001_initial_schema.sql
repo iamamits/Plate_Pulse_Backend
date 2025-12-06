@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS menu (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   hostel_id UUID NOT NULL REFERENCES hostels(id) ON DELETE CASCADE,
   day TEXT NOT NULL, -- e.g., "Monday", "Tuesday", etc.
-  meal_type TEXT NOT NULL, -- "breakfast", "lunch", "dinner"
+  meal_type TEXT NOT NULL, -- "breakfast", "lunch", "evening snack", "dinner"
   items TEXT NOT NULL, -- JSON string or comma-separated items
   created_at TIMESTAMP DEFAULT NOW()
 );

@@ -7,6 +7,7 @@ import studentRoutes from './routes/students';
 import menuRoutes from './routes/menu';
 import reviewRoutes from './routes/reviews';
 import aiRoutes from './routes/ai';
+import adminRoutes from './routes/admin';
 
 dotenv.config();
 
@@ -41,6 +42,7 @@ app.use('/students', studentRoutes);
 app.use('/menu', menuRoutes);
 app.use('/reviews', reviewRoutes);
 app.use('/ai', aiRoutes);
+app.use('/admin', adminRoutes);
 
 // Error handling middleware
 app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
