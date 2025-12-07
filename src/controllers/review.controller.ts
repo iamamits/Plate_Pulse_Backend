@@ -1,6 +1,15 @@
 import { Response } from 'express';
 import { AuthRequest } from '../middleware/auth';
-import { createReview, getReviewsByHostel, getReviewsByStudent, deleteReview, updateReview, hasStudentReviewed, getStudentsWithoutReview, getReviewByStudentAndDate } from '../services/review.service';
+import {
+  createReview,
+  getReviewsByHostel,
+  getReviewsByStudent,
+  deleteReview,
+  updateReview,
+  hasStudentReviewed,
+  getStudentsWithoutReview,
+  getReviewByStudentAndDate
+} from '../services/review.service';
 import { z } from 'zod';
 
 // Validation schema
@@ -183,4 +192,3 @@ export const getAbsentStudentsController = async (req: AuthRequest, res: Respons
     res.status(500).json({ error: error.message || 'Failed to fetch absent students' });
   }
 };
-

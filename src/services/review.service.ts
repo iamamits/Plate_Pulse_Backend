@@ -7,12 +7,18 @@ export interface Review {
   meal_date: Date;
   rating: number;
   text: string;
-  sentiment: "Positive" | "Neutral" | "Negative";
+  sentiment: number;
 }
 
-/**
- * Create Review (Sentiment based on Rating)
- */
+/** ------- SENTIMENT FROM RATING (FINAL) -------- */
+const getSentimentFromRating = (rating: number): number => {
+  if (rating >= 4) return 1.0;   // Positive
+  if (rating === 3) return 0.0;  // Neutral
+  return -1.0;                   // Negative (1 or 2)
+};
+
+
+/** ------- CREATE REVIEW -------- */
 export const createReview = async (
   student_id: string,
   hostel_id: string,
@@ -21,10 +27,7 @@ export const createReview = async (
   text: string
 ): Promise<Review> => {
 
-  let sentiment: "Positive" | "Neutral" | "Negative";
-  if (rating >= 4) sentiment = "Positive";
-  else if (rating <= 2) sentiment = "Negative";
-  else sentiment = "Neutral";
+  const sentiment = getSentimentFromRating(rating);
 
   const result = await pool.query(
     `INSERT INTO reviews (student_id, hostel_id, meal_date, rating, text, sentiment)
@@ -37,12 +40,10 @@ export const createReview = async (
 };
 
 
-/**
- * Get Reviews by Hostel
- */
+/** ------- GET ALL HOSTEL REVIEWS -------- */
 export const getReviewsByHostel = async (hostel_id: string): Promise<Review[]> => {
   const result = await pool.query(
-    `SELECT r.id, r.student_id, r.hostel_id, r.meal_date, r.rating, r.text,
+    `SELECT r.id, r.student_id, r.hostel_id, r.meal_date, r.rating, r.text, r.sentiment,
             u.name as student_name
      FROM reviews r
      JOIN users u ON r.student_id = u.id
@@ -50,24 +51,11 @@ export const getReviewsByHostel = async (hostel_id: string): Promise<Review[]> =
      ORDER BY r.meal_date DESC, r.id DESC`,
     [hostel_id]
   );
-
-  return result.rows.map((r) => {
-    let sentiment: "Positive" | "Neutral" | "Negative";
-
-    if (r.rating >= 4) sentiment = "Positive";
-    else if (r.rating <= 2) sentiment = "Negative";
-    else sentiment = "Neutral";
-
-    r.sentiment = sentiment;
-    return r;
-  });
+  return result.rows;
 };
 
 
-
-/**
- * Get Reviews by Student
- */
+/** ------- GET STUDENT REVIEWS -------- */
 export const getReviewsByStudent = async (student_id: string): Promise<Review[]> => {
   const result = await pool.query(
     `SELECT id, student_id, hostel_id, meal_date, rating, text, sentiment
@@ -80,39 +68,7 @@ export const getReviewsByStudent = async (student_id: string): Promise<Review[]>
 };
 
 
-/**
- * Delete Review
- */
-export const deleteReview = async (
-  reviewId: string,
-  adminHostelId?: string,
-  studentId?: string
-): Promise<void> => {
-
-  const review = await pool.query(
-    `SELECT student_id, hostel_id FROM reviews WHERE id = $1`,
-    [reviewId]
-  );
-
-  if (review.rows.length === 0) throw new Error('Review not found');
-
-  if (studentId) {
-    if (review.rows[0].student_id !== studentId) {
-      throw new Error('Unauthorized: Only delete your own review');
-    }
-  } else if (adminHostelId) {
-    if (review.rows[0].hostel_id !== adminHostelId) {
-      throw new Error('Unauthorized: Review not in your hostel');
-    }
-  } else throw new Error('Unauthorized request');
-
-  await pool.query(`DELETE FROM reviews WHERE id = $1`, [reviewId]);
-};
-
-
-/**
- * Update Review (Student Only)
- */
+/** ------- UPDATE REVIEW -------- */
 export const updateReview = async (
   reviewId: string,
   studentId: string,
@@ -121,21 +77,19 @@ export const updateReview = async (
 ): Promise<Review> => {
 
   const review = await pool.query(
-    `SELECT student_id FROM reviews WHERE id = $1`,
+    'SELECT student_id FROM reviews WHERE id = $1',
     [reviewId]
   );
 
   if (review.rows.length === 0) throw new Error('Review not found');
-  if (review.rows[0].student_id !== studentId)
-    throw new Error('Unauthorized: Can only edit your own review');
 
-  let sentiment: "Positive" | "Neutral" | "Negative";
-  if (rating >= 4) sentiment = "Positive";
-  else if (rating <= 2) sentiment = "Negative";
-  else sentiment = "Neutral";
+  if (review.rows[0].student_id !== studentId)
+    throw new Error('Unauthorized');
+
+  const sentiment = getSentimentFromRating(rating);
 
   const result = await pool.query(
-    `UPDATE reviews
+    `UPDATE reviews 
      SET rating = $1, text = $2, sentiment = $3
      WHERE id = $4
      RETURNING id, student_id, hostel_id, meal_date, rating, text, sentiment`,
@@ -146,24 +100,63 @@ export const updateReview = async (
 };
 
 
-/**
- * Check if student reviewed for date
- */
+/** ------- DELETE REVIEW -------- */
+export const deleteReview = async (
+  reviewId: string,
+  adminHostelId?: string,
+  studentId?: string
+): Promise<void> => {
+
+  const review = await pool.query(
+    'SELECT student_id, hostel_id FROM reviews WHERE id = $1',
+    [reviewId]
+  );
+
+  if (review.rows.length === 0) throw new Error('Review not found');
+
+  if (studentId) {
+    if (review.rows[0].student_id !== studentId)
+      throw new Error('Unauthorized');
+  } else if (adminHostelId) {
+    if (review.rows[0].hostel_id !== adminHostelId)
+      throw new Error('Unauthorized');
+  } else {
+    throw new Error('Unauthorized');
+  }
+
+  await pool.query('DELETE FROM reviews WHERE id = $1', [reviewId]);
+};
+
+
+/** ------- CHECK STATUS -------- */
 export const hasStudentReviewed = async (
   student_id: string,
   meal_date: Date
 ): Promise<boolean> => {
   const result = await pool.query(
-    `SELECT id FROM reviews WHERE student_id = $1 AND meal_date = $2`,
+    'SELECT id FROM reviews WHERE student_id = $1 AND meal_date = $2',
     [student_id, meal_date]
   );
   return result.rows.length > 0;
 };
 
 
-/**
- * Students without review for date
- */
+/** ------- GET REVIEW PER STUDENT & DATE -------- */
+export const getReviewByStudentAndDate = async (
+  student_id: string,
+  meal_date: Date
+): Promise<Review | null> => {
+  const result = await pool.query(
+    `SELECT id, student_id, hostel_id, meal_date, rating, text, sentiment
+     FROM reviews
+     WHERE student_id = $1 AND meal_date = $2`,
+    [student_id, meal_date]
+  );
+  return result.rows[0] || null;
+};
+
+
+/** ------- ABSENTEES (NO REVIEW) -------- */
 export const getStudentsWithoutReview = async (
   hostel_id: string,
   meal_date: Date
@@ -174,26 +167,14 @@ export const getStudentsWithoutReview = async (
      WHERE u.hostel_id = $1
        AND u.role = 2
        AND u.id NOT IN (
-         SELECT r.student_id FROM reviews r WHERE r.hostel_id = $1 AND r.meal_date = $2
+         SELECT r.student_id
+         FROM reviews r
+         WHERE r.hostel_id = $1
+           AND r.meal_date = $2
        )
      ORDER BY u.name`,
     [hostel_id, meal_date]
   );
+
   return result.rows;
-};
-
-
-/**
- * Get Review by student and date
- */
-export const getReviewByStudentAndDate = async (
-  student_id: string,
-  meal_date: Date
-): Promise<Review | null> => {
-  const result = await pool.query(
-    `SELECT id, student_id, hostel_id, meal_date, rating, text, sentiment
-     FROM reviews WHERE student_id = $1 AND meal_date = $2`,
-    [student_id, meal_date]
-  );
-  return result.rows[0] || null;
 };
