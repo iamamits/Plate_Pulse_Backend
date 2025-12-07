@@ -42,7 +42,7 @@ export const createReview = async (
  */
 export const getReviewsByHostel = async (hostel_id: string): Promise<Review[]> => {
   const result = await pool.query(
-    `SELECT r.id, r.student_id, r.hostel_id, r.meal_date, r.rating, r.text, r.sentiment,
+    `SELECT r.id, r.student_id, r.hostel_id, r.meal_date, r.rating, r.text,
             u.name as student_name
      FROM reviews r
      JOIN users u ON r.student_id = u.id
@@ -50,8 +50,19 @@ export const getReviewsByHostel = async (hostel_id: string): Promise<Review[]> =
      ORDER BY r.meal_date DESC, r.id DESC`,
     [hostel_id]
   );
-  return result.rows;
+
+  return result.rows.map((r) => {
+    let sentiment: "Positive" | "Neutral" | "Negative";
+
+    if (r.rating >= 4) sentiment = "Positive";
+    else if (r.rating <= 2) sentiment = "Negative";
+    else sentiment = "Neutral";
+
+    r.sentiment = sentiment;
+    return r;
+  });
 };
+
 
 
 /**
